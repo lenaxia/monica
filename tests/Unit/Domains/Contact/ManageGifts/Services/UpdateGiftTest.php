@@ -373,4 +373,116 @@ class UpdateGiftTest extends TestCase
             'contact_id' => $contact->id,
         ]);
     }
+
+    // ===================================================================
+    // TEST 12: SECURITY - CROSS-VAULT GIVER UPDATE FAILS
+    // ===================================================================
+
+    /** @test */
+    public function it_fails_when_updating_giver_to_cross_vault_contact(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Giver must be in the same vault');
+
+        $user = $this->createUser();
+        $vault = $this->createVault($user->account);
+        $vault = $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $vault);
+        
+        // Create gift in vault
+        $contact = Contact::factory()->create(['vault_id' => $vault->id]);
+        $gift = Gift::factory()->create([
+            'contact_id' => $contact->id,
+            'name' => 'Test Gift',
+            'type' => 'received',
+        ]);
+
+        // Create giver in DIFFERENT vault (cross-vault)
+        $otherVault = Vault::factory()->create(['account_id' => $user->account_id]);
+        $crossVaultGiver = Contact::factory()->create(['vault_id' => $otherVault->id]);
+
+        $data = [
+            'account_id' => $user->account_id,
+            'vault_id' => $vault->id,
+            'author_id' => $user->id,
+            'gift_id' => $gift->id,
+            'giver_contact_id' => $crossVaultGiver->id, // Cross-vault giver
+            'name' => 'Updated Name',
+        ];
+
+        (new UpdateGift())->execute($data);
+    }
+
+    // ===================================================================
+    // TEST 13: SECURITY - CROSS-VAULT RECIPIENT UPDATE FAILS
+    // ===================================================================
+
+    /** @test */
+    public function it_fails_when_updating_recipient_to_cross_vault_contact(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Recipient must be in the same vault');
+
+        $user = $this->createUser();
+        $vault = $this->createVault($user->account);
+        $vault = $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $vault);
+        
+        // Create gift in vault
+        $contact = Contact::factory()->create(['vault_id' => $vault->id]);
+        $gift = Gift::factory()->create([
+            'contact_id' => $contact->id,
+            'name' => 'Test Gift',
+            'type' => 'given',
+        ]);
+
+        // Create recipient in DIFFERENT vault (cross-vault)
+        $otherVault = Vault::factory()->create(['account_id' => $user->account_id]);
+        $crossVaultRecipient = Contact::factory()->create(['vault_id' => $otherVault->id]);
+
+        $data = [
+            'account_id' => $user->account_id,
+            'vault_id' => $vault->id,
+            'author_id' => $user->id,
+            'gift_id' => $gift->id,
+            'recipient_contact_id' => $crossVaultRecipient->id, // Cross-vault recipient
+            'name' => 'Updated Name',
+        ];
+
+        (new UpdateGift())->execute($data);
+    }
+
+    // ===================================================================
+    // TEST 14: SECURITY - SAME CONTACT AS GIVER AND RECIPIENT FAILS
+    // ===================================================================
+
+    /** @test */
+    public function it_fails_when_updating_giver_and_recipient_to_same_contact(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Giver and recipient cannot be the same contact');
+
+        $user = $this->createUser();
+        $vault = $this->createVault($user->account);
+        $vault = $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $vault);
+        
+        $contact = Contact::factory()->create(['vault_id' => $vault->id]);
+        $sameContact = Contact::factory()->create(['vault_id' => $vault->id]);
+        
+        $gift = Gift::factory()->create([
+            'contact_id' => $contact->id,
+            'name' => 'Test Gift',
+            'type' => 'received',
+        ]);
+
+        $data = [
+            'account_id' => $user->account_id,
+            'vault_id' => $vault->id,
+            'author_id' => $user->id,
+            'gift_id' => $gift->id,
+            'giver_contact_id' => $sameContact->id, // Same contact
+            'recipient_contact_id' => $sameContact->id, // Same contact
+            'name' => 'Updated Name',
+        ];
+
+        (new UpdateGift())->execute($data);
+    }
 }

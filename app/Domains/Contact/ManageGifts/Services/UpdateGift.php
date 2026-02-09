@@ -67,6 +67,7 @@ class UpdateGift extends BaseService implements ServiceInterface
         $this->validateRules($data);
         $this->gift = Gift::findOrFail($data['gift_id']);
         $this->validateGiftBelongsToVault($data);
+        $this->validateGiverRecipientLogic($data);
         $this->update($data);
         $this->updateContactTimestamp();
 
@@ -83,6 +84,51 @@ class UpdateGift extends BaseService implements ServiceInterface
         $contact = Contact::where('id', $this->gift->contact_id)
             ->where('vault_id', $data['vault_id'])
             ->firstOrFail();
+    }
+
+    /**
+     * Validate giver/recipient logic for updates.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function validateGiverRecipientLogic(array $data): void
+    {
+        // Only validate giver if it's being updated
+        if (array_key_exists('giver_contact_id', $data) && ! empty($data['giver_contact_id'])) {
+            $giver = Contact::findOrFail($data['giver_contact_id']);
+            if ($giver->vault_id !== $data['vault_id']) {
+                throw new \InvalidArgumentException(
+                    'Giver must be in the same vault'
+                );
+            }
+        }
+
+        // Only validate recipient if it's being updated
+        if (array_key_exists('recipient_contact_id', $data) && ! empty($data['recipient_contact_id'])) {
+            $recipient = Contact::findOrFail($data['recipient_contact_id']);
+            if ($recipient->vault_id !== $data['vault_id']) {
+                throw new \InvalidArgumentException(
+                    'Recipient must be in the same vault'
+                );
+            }
+        }
+
+        // Ensure giver and recipient are different (check both new and existing values)
+        $giverContactId = array_key_exists('giver_contact_id', $data)
+            ? $data['giver_contact_id']
+            : $this->gift->giver_contact_id;
+        
+        $recipientContactId = array_key_exists('recipient_contact_id', $data)
+            ? $data['recipient_contact_id']
+            : $this->gift->recipient_contact_id;
+
+        if (! empty($giverContactId) &&
+            ! empty($recipientContactId) &&
+            $giverContactId === $recipientContactId) {
+            throw new \InvalidArgumentException(
+                'Giver and recipient cannot be the same contact'
+            );
+        }
     }
 
     /**
