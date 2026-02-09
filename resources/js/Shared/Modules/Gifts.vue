@@ -32,6 +32,9 @@ const editedGiftId = ref(null);
 const localCurrencies = ref([]);
 const deleteConfirmationShown = ref(false);
 const giftToDelete = ref(null);
+const thankYouModalShown = ref(false);
+const giftForThankYou = ref(null);
+const thankYouNote = ref('');
 
 const form = useForm({
   type: 'received',
@@ -249,6 +252,61 @@ const deleteGift = () => {
       giftToDelete.value = null;
     });
 };
+
+const showThankYouModal = (gift) => {
+  giftForThankYou.value = gift;
+  thankYouNote.value = gift.thank_you_note || '';
+  thankYouModalShown.value = true;
+};
+
+const cancelThankYou = () => {
+  giftForThankYou.value = null;
+  thankYouNote.value = '';
+  thankYouModalShown.value = false;
+};
+
+const toggleThankYou = () => {
+  if (!giftForThankYou.value) return;
+
+  loadingState.value = 'loading';
+  errorMessage.value = '';
+
+  const thankYouUrl = giftForThankYou.value.actions.thank_you;
+
+  axios
+    .post(thankYouUrl, {
+      thank_you_note: thankYouNote.value || null,
+    })
+    .then((response) => {
+      const updatedGift = response.data.data;
+
+      flash(
+        updatedGift.thank_you_sent ? trans('Thank you marked as sent') : trans('Thank you status removed'),
+        'success',
+      );
+
+      // Update gift in list
+      const index = localGifts.value.findIndex((g) => g.id === giftForThankYou.value.id);
+      if (index !== -1) {
+        localGifts.value[index] = {
+          ...localGifts.value[index],
+          thank_you_sent: updatedGift.thank_you_sent,
+          thank_you_sent_at: updatedGift.thank_you_sent_at,
+          thank_you_note: updatedGift.thank_you_note,
+        };
+      }
+
+      loadingState.value = '';
+      thankYouModalShown.value = false;
+      giftForThankYou.value = null;
+      thankYouNote.value = '';
+    })
+    .catch((error) => {
+      loadingState.value = '';
+      errorMessage.value = trans('Failed to update thank you status. Please try again.');
+      console.error('Failed to toggle thank you', error);
+    });
+};
 </script>
 
 <template>
@@ -283,6 +341,42 @@ const deleteGift = () => {
           :class="'bg-red-600 hover:bg-red-700'"
           @click="deleteGift" />
         <pretty-span :text="$t('Cancel')" @click="cancelDelete" />
+      </div>
+    </div>
+
+    <!-- Thank You Modal -->
+    <div
+      v-if="thankYouModalShown"
+      class="mb-6 rounded-lg border border-yellow-200 bg-yellow-50 p-5 dark:border-yellow-900 dark:bg-yellow-950">
+      <div class="mb-4">
+        <h3 class="text-lg font-semibold text-yellow-900 dark:text-yellow-100">
+          {{ giftForThankYou?.thank_you_sent ? $t('Update Thank You') : $t('Mark Thank You Sent') }}
+        </h3>
+        <p class="mt-2 text-sm text-yellow-800 dark:text-yellow-200">
+          {{ $t('For gift:') }} <strong>{{ giftForThankYou?.name }}</strong>
+        </p>
+        <p v-if="giftForThankYou?.giver" class="mt-1 text-sm text-yellow-700 dark:text-yellow-300">
+          {{ $t('From:') }} <strong>{{ giftForThankYou.giver.name }}</strong>
+        </p>
+      </div>
+      <div class="mb-4">
+        <label class="mb-2 block text-sm font-medium text-yellow-900 dark:text-yellow-100">
+          {{ $t('Thank you note (optional)') }}
+        </label>
+        <textarea
+          v-model="thankYouNote"
+          rows="3"
+          class="block w-full rounded-md border-yellow-300 shadow-sm focus:border-yellow-500 focus:ring focus:ring-yellow-200 focus:ring-opacity-50 dark:border-yellow-700 dark:bg-yellow-900 dark:text-yellow-100"
+          :placeholder="$t('Add a note about your thank you message...')" />
+      </div>
+      <div class="flex gap-3">
+        <pretty-button
+          :text="giftForThankYou?.thank_you_sent ? $t('Update') : $t('Mark as Sent')"
+          :state="loadingState"
+          :icon="'check'"
+          :class="'bg-yellow-600 hover:bg-yellow-700'"
+          @click="toggleThankYou" />
+        <pretty-span :text="$t('Cancel')" @click="cancelThankYou" />
       </div>
     </div>
 
@@ -580,13 +674,23 @@ const deleteGift = () => {
           </span>
         </div>
 
-        <!-- Thank You Badge -->
-        <div v-if="gift.type === 'received' && gift.thank_you_sent" class="mb-2">
-          <span
-            class="inline-block rounded-xs bg-yellow-100 px-2 py-1 text-xs font-semibold text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300">
+        <!-- Thank You Badge / Button -->
+        <div v-if="gift.type === 'received'" class="mb-2">
+          <button
+            v-if="gift.thank_you_sent"
+            type="button"
+            class="inline-flex items-center rounded-xs bg-yellow-100 px-2 py-1 text-xs font-semibold text-yellow-800 transition hover:bg-yellow-200 dark:bg-yellow-900 dark:text-yellow-300 dark:hover:bg-yellow-800"
+            @click="showThankYouModal(gift)">
             ✓ {{ $t('Thank you sent') }}
             <span v-if="gift.thank_you_sent_at" class="ms-1 font-normal"> ({{ gift.thank_you_sent_at }}) </span>
-          </span>
+          </button>
+          <button
+            v-else
+            type="button"
+            class="inline-flex items-center rounded-xs border border-yellow-300 bg-white px-2 py-1 text-xs font-semibold text-yellow-700 transition hover:bg-yellow-50 dark:border-yellow-700 dark:bg-gray-800 dark:text-yellow-400 dark:hover:bg-gray-700"
+            @click="showThankYouModal(gift)">
+            {{ $t('Mark thank you sent') }}
+          </button>
         </div>
 
         <!-- Description -->
