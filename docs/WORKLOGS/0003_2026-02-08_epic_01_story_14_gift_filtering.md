@@ -4,7 +4,7 @@
 **Epic:** 01 - Gift Tracking Feature  
 **Story:** USER_STORY_14  
 **Status:** ✅ COMPLETE  
-**Commit:** TBD
+**Commit:** `fc267355f`
 
 ---
 
@@ -378,7 +378,7 @@ $response->assertOk()
 ## Files in Commit
 
 ```
-Commit: TBD "feat: Add client-side filtering and search for gifts (Story 14)"
+Commit: fc267355f "feat: Add client-side filtering and search for gifts (Story 14)"
 
 Modified:
 - resources/js/Shared/Modules/Gifts.vue
