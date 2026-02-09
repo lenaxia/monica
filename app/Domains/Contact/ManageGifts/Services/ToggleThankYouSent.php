@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Contact\ManageGifts\Services;
 
+use App\Exceptions\NotEnoughPermissionException;
 use App\Interfaces\ServiceInterface;
 use App\Models\Contact;
 use App\Models\Gift;
@@ -63,9 +64,15 @@ class ToggleThankYouSent extends BaseService implements ServiceInterface
      */
     private function validateGiftBelongsToVault(array $data): void
     {
-        Contact::where('id', $this->gift->contact_id)
+        $exists = Contact::where('id', $this->gift->contact_id)
             ->where('vault_id', $data['vault_id'])
-            ->firstOrFail();
+            ->exists();
+        
+        if (! $exists) {
+            throw new NotEnoughPermissionException(
+                'The gift does not belong to this vault'
+            );
+        }
     }
 
     /**

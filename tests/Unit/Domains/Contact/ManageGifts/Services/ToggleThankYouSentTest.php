@@ -293,7 +293,7 @@ class ToggleThankYouSentTest extends TestCase
     /** @test */
     public function it_fails_if_gift_not_in_vault(): void
     {
-        $this->expectException(ModelNotFoundException::class);
+        $this->expectException(NotEnoughPermissionException::class);
 
         $user = $this->createUser();
         $vault = $this->createVault($user->account);
