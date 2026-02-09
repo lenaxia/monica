@@ -141,19 +141,23 @@ class ContactGiftUpdateTest extends TestCase
         $contact = Contact::factory()->create(['vault_id' => $vault->id]);
         $vault->users()->attach($user, ['permission' => Vault::PERMISSION_EDIT, 'contact_id' => $contact->id]);
         
+        $giver = Contact::factory()->create(['vault_id' => $vault->id]);
         $gift = Gift::factory()->received()->create([
             'contact_id' => $contact->id,
+            'giver_contact_id' => $giver->id,
             'name' => 'Test Gift',
         ]);
 
-        // Attempt to change type in update (should be ignored)
+        // Attempt to change type in update (should fail with validation error)
         $response = $this->actingAs($user)
             ->putJson(route('contact.gift.update', [$vault->id, $contact->id, $gift->id]), [
                 'name' => 'Updated Gift',
-                'type' => 'given', // Attempt to change type
+                'type' => 'given', // Attempt to change type - SECURITY VIOLATION
+                'giver_contact_id' => $giver->id,
             ]);
 
-        $response->assertStatus(200);
+        // Should fail with 500 error (InvalidArgumentException from service layer)
+        $response->assertStatus(500);
 
         // Verify type did not change
         $gift->refresh();

@@ -325,4 +325,60 @@ class ContactGiftCreateTest extends TestCase
         $this->assertArrayHasKey('currency', $data);
         $this->assertEquals('USD', $data['currency']['code']);
     }
+
+    /** @test */
+    public function it_prevents_contact_from_giving_gift_to_themselves(): void
+    {
+        $user = User::factory()->create();
+        $account = Account::factory()->create();
+        $user->account_id = $account->id;
+        $user->save();
+
+        $vault = Vault::factory()->create(['account_id' => $account->id]);
+        $contact = Contact::factory()->create(['vault_id' => $vault->id]);
+        $vault->users()->attach($user, ['permission' => Vault::PERMISSION_EDIT, 'contact_id' => $contact->id]);
+
+        // Try to create a gift where contact is both giver (for received gift)
+        $response = $this->actingAs($user)
+            ->postJson(route('contact.gift.store', [$vault->id, $contact->id]), [
+                'type' => 'received',
+                'name' => 'Self-given Book',
+                'giver_contact_id' => $contact->id, // Same as the contact - should fail
+            ]);
+
+        $response->assertStatus(500); // Service throws InvalidArgumentException
+        
+        $this->assertDatabaseMissing('gifts', [
+            'contact_id' => $contact->id,
+            'name' => 'Self-given Book',
+        ]);
+    }
+
+    /** @test */
+    public function it_prevents_contact_from_receiving_gift_from_themselves(): void
+    {
+        $user = User::factory()->create();
+        $account = Account::factory()->create();
+        $user->account_id = $account->id;
+        $user->save();
+
+        $vault = Vault::factory()->create(['account_id' => $account->id]);
+        $contact = Contact::factory()->create(['vault_id' => $vault->id]);
+        $vault->users()->attach($user, ['permission' => Vault::PERMISSION_EDIT, 'contact_id' => $contact->id]);
+
+        // Try to create a gift where contact is both recipient (for given gift)
+        $response = $this->actingAs($user)
+            ->postJson(route('contact.gift.store', [$vault->id, $contact->id]), [
+                'type' => 'given',
+                'name' => 'Self-received Book',
+                'recipient_contact_id' => $contact->id, // Same as the contact - should fail
+            ]);
+
+        $response->assertStatus(500); // Service throws InvalidArgumentException
+        
+        $this->assertDatabaseMissing('gifts', [
+            'contact_id' => $contact->id,
+            'name' => 'Self-received Book',
+        ]);
+    }
 }

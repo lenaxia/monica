@@ -20,12 +20,11 @@ class ModuleGiftViewHelper
      *
      * @param Contact $contact The contact whose gifts to display
      * @param User $user The authenticated user (for locale formatting)
-     * @param string|null $cursor Pagination cursor (optional)
      * @param int $perPage Items per page (default: 15, max: 100)
      * @param int|null $occasionFilter Filter by occasion ID (optional)
      * @return array Complete data array for frontend
      */
-    public static function data(Contact $contact, User $user, ?string $cursor = null, int $perPage = 15, ?int $occasionFilter = null): array
+    public static function data(Contact $contact, User $user, int $perPage = 15, ?int $occasionFilter = null): array
     {
         $query = $contact->gifts()
             ->with([
@@ -43,7 +42,7 @@ class ModuleGiftViewHelper
         }
 
         $gifts = $query->orderByDesc('created_at')
-            ->cursorPaginate($perPage, ['*'], 'cursor', $cursor);
+            ->cursorPaginate($perPage);
 
         return [
             'gifts' => collect($gifts->items())->map(fn (Gift $gift) => self::dtoGift($gift, $contact, $user)),

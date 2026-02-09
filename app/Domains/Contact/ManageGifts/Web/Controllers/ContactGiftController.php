@@ -23,19 +23,25 @@ class ContactGiftController extends Controller
 {
     /**
      * Display list of gifts for a contact.
+     * Handles both Inertia (initial page load) and AJAX (pagination) requests.
      */
-    public function index(Request $request, string $vaultId, string $contactId): InertiaResponse
+    public function index(Request $request, string $vaultId, string $contactId): InertiaResponse|JsonResponse
     {
         $vault = Vault::findOrFail($vaultId);
         $contact = Contact::findOrFail($contactId);
         $user = Auth::user();
 
-        $cursor = $request->query('cursor');
         $perPage = (int) $request->query('per_page', 15);
         $occasionFilter = $request->has('occasion') ? (int) $request->query('occasion') : null;
 
-        $data = ModuleGiftViewHelper::data($contact, $user, $cursor, $perPage, $occasionFilter);
+        $data = ModuleGiftViewHelper::data($contact, $user, $perPage, $occasionFilter);
 
+        // If this is an AJAX request (pagination), return JSON
+        if ($request->wantsJson() || $request->expectsJson() || $request->query('cursor') !== null) {
+            return response()->json($data);
+        }
+
+        // Otherwise, return Inertia response (initial page load)
         return Inertia::render('Vault/Contact/Gifts/Index', [
             'layoutData' => [
                 'vault' => new VaultResource($vault),
@@ -90,6 +96,8 @@ class ContactGiftController extends Controller
         string $contactId,
         int $giftId
     ): JsonResponse {
+        // Security: Explicitly exclude 'type' from allowed fields
+        // The type field is disabled in the frontend, but attackers could bypass this
         $data = array_merge(
             [
                 'account_id' => Auth::user()->account_id,
@@ -118,6 +126,11 @@ class ContactGiftController extends Controller
         // Handle boolean separately since it needs special processing
         if ($request->has('is_an_idea')) {
             $data['is_an_idea'] = $request->boolean('is_an_idea');
+        }
+
+        // Additional security check: if 'type' somehow made it through, add it so validation can reject it
+        if ($request->has('type')) {
+            $data['type'] = $request->input('type');
         }
 
         $gift = (new UpdateGift)->execute($data);

@@ -70,7 +70,7 @@ class ModuleGiftViewHelperTest extends TestCase
             'type' => 'received',
         ]);
 
-        $result = ModuleGiftViewHelper::data($contact, $user, null, 10);
+        $result = ModuleGiftViewHelper::data($contact, $user, 10);
 
         $this->assertEquals(10, $result['pagination']['per_page']);
         $this->assertCount(10, $result['gifts']);

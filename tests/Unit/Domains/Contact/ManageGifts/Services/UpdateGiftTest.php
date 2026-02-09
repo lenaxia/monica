@@ -323,14 +323,11 @@ class UpdateGiftTest extends TestCase
             'type' => 'given', // Try to change type
         ];
 
-        $updatedGift = (new UpdateGift())->execute($data);
-
-        // Type should remain 'received' (immutable)
-        $this->assertEquals('received', $updatedGift->type);
-        $this->assertDatabaseHas('gifts', [
-            'id' => $gift->id,
-            'type' => 'received',
-        ]);
+        // Should throw exception when attempting to change type
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Gift type cannot be changed after creation');
+        
+        (new UpdateGift())->execute($data);
     }
 
     // ===================================================================

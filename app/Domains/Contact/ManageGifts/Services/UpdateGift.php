@@ -93,6 +93,14 @@ class UpdateGift extends BaseService implements ServiceInterface
      */
     private function validateGiverRecipientLogic(array $data): void
     {
+        // SECURITY: Prevent type changes - this is a critical security check
+        // Frontend disables the type field, but attackers could bypass client-side validation
+        if (array_key_exists('type', $data) && $data['type'] !== $this->gift->type) {
+            throw new \InvalidArgumentException(
+                'Gift type cannot be changed after creation'
+            );
+        }
+
         // Only validate giver if it's being updated
         if (array_key_exists('giver_contact_id', $data) && ! empty($data['giver_contact_id'])) {
             $giver = Contact::findOrFail($data['giver_contact_id']);

@@ -75,6 +75,11 @@ class CreateGift extends BaseService implements ServiceInterface
     /**
      * Validate giver/recipient logic based on gift type.
      *
+     * Data Model Explanation:
+     * - contact_id: The contact whose profile this gift is recorded on (always the URL contact)
+     * - For 'received' gifts: contact_id is the recipient, giver_contact_id must be provided
+     * - For 'given' gifts: contact_id is the giver, recipient_contact_id must be provided
+     *
      * @param  array<string, mixed>  $data
      */
     private function validateGiverRecipientLogic(array $data): void
@@ -94,6 +99,13 @@ class CreateGift extends BaseService implements ServiceInterface
                     'Giver must be in the same vault'
                 );
             }
+
+            // Validate giver is not the same as the contact (can't give to yourself)
+            if ($data['giver_contact_id'] === $data['contact_id']) {
+                throw new \InvalidArgumentException(
+                    'Giver and recipient cannot be the same contact'
+                );
+            }
         }
 
         if ($data['type'] === 'given') {
@@ -111,9 +123,16 @@ class CreateGift extends BaseService implements ServiceInterface
                     'Recipient must be in the same vault'
                 );
             }
+
+            // Validate recipient is not the same as the contact (can't give to yourself)
+            if ($data['recipient_contact_id'] === $data['contact_id']) {
+                throw new \InvalidArgumentException(
+                    'Giver and recipient cannot be the same contact'
+                );
+            }
         }
 
-        // Ensure giver and recipient are different
+        // Additional safety check: ensure giver and recipient are different if both provided
         if (isset($data['giver_contact_id']) &&
             isset($data['recipient_contact_id']) &&
             $data['giver_contact_id'] === $data['recipient_contact_id']) {

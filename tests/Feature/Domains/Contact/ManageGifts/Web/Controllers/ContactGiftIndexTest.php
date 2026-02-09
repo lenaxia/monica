@@ -249,4 +249,65 @@ class ContactGiftIndexTest extends TestCase
             ->has('data.contacts') // Should include other vault contacts
         );
     }
+
+    /** @test */
+    public function it_returns_json_for_ajax_pagination_requests(): void
+    {
+        $user = User::factory()->create();
+        $account = Account::factory()->create();
+        $user->account_id = $account->id;
+        $user->save();
+
+        $vault = Vault::factory()->create(['account_id' => $account->id]);
+        $contact = Contact::factory()->create(['vault_id' => $vault->id]);
+        $vault->users()->attach($user, ['permission' => Vault::PERMISSION_EDIT, 'contact_id' => $contact->id]);
+
+        // Create 20 gifts to trigger pagination
+        // Create givers in the same vault to satisfy business rules
+        // Use a loop to ensure unique created_at timestamps for cursor pagination
+        for ($i = 0; $i < 20; $i++) {
+            $giver = Contact::factory()->create(['vault_id' => $vault->id]);
+            Gift::factory()->create([
+                'contact_id' => $contact->id,
+                'type' => 'received',
+                'giver_contact_id' => $giver->id,
+                'recipient_contact_id' => $contact->id,
+                'created_at' => now()->subSeconds(20 - $i), // Ensure unique timestamps
+            ]);
+        }
+
+        // First request to get cursor
+        $firstResponse = $this->actingAs($user)
+            ->getJson(route('contact.gift.index', [$vault->id, $contact->id]));
+
+        $firstResponse->assertStatus(200);
+        $firstResponse->assertJsonStructure([
+            'gifts',
+            'pagination' => [
+                'next_cursor',
+                'has_more',
+            ],
+        ]);
+
+        // Get the cursor for the next page
+        $nextCursor = $firstResponse->json('pagination.next_cursor');
+        $this->assertNotNull($nextCursor);
+
+        // Make pagination request with cursor
+        $paginationResponse = $this->actingAs($user)
+            ->getJson(route('contact.gift.index', [$vault->id, $contact->id]) . '?cursor=' . $nextCursor);
+
+        $paginationResponse->assertStatus(200);
+        
+        // Verify response has correct structure (not Inertia format)
+        $paginationResponse->assertJsonStructure([
+            'gifts',
+            'pagination',
+        ]);
+
+        // Verify we can access gifts directly (Bug #1 fix verification)
+        $gifts = $paginationResponse->json('gifts');
+        $this->assertIsArray($gifts);
+        $this->assertNotEmpty($gifts);
+    }
 }
