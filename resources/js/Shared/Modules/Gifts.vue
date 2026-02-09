@@ -46,6 +46,7 @@ const form = useForm({
   recipient_contact_id: '',
   gift_occasion_id: '',
   gift_state_id: '',
+  life_event_id: '',
   received_at: new Date().toISOString().split('T')[0],
   given_at: '',
   bought_at: '',
@@ -79,6 +80,7 @@ const showCreateGiftModal = () => {
   form.recipient_contact_id = '';
   form.gift_occasion_id = '';
   form.gift_state_id = '';
+  form.life_event_id = '';
   form.received_at = new Date().toISOString().split('T')[0];
   form.given_at = '';
   form.bought_at = '';
@@ -114,6 +116,7 @@ const showEditGiftModal = (gift) => {
   form.recipient_contact_id = gift.recipient?.id || '';
   form.gift_occasion_id = gift.occasion?.id || '';
   form.gift_state_id = gift.state?.id || '';
+  form.life_event_id = gift.life_event?.id || '';
   form.received_at = gift.received_at_raw || '';
   form.given_at = gift.given_at_raw || '';
   form.bought_at = gift.bought_at_raw || '';
@@ -505,6 +508,17 @@ const toggleThankYou = () => {
             :label="$t('State')" />
         </div>
 
+        <!-- Life Event dropdown -->
+        <div class="border-b border-gray-200 p-5 dark:border-gray-700">
+          <dropdown
+            v-model="form.life_event_id"
+            :data="props.data.life_events"
+            :required="false"
+            :placeholder="$t('Choose a life event')"
+            :dropdown-class="'block w-full'"
+            :label="$t('Life Event')" />
+        </div>
+
         <!-- Price + Currency -->
         <div class="flex border-b border-gray-200 p-5 dark:border-gray-700">
           <text-input
@@ -661,13 +675,16 @@ const toggleThankYou = () => {
           <contact-card v-if="gift.recipient" :contact="gift.recipient" :avatar-classes="'h-5 w-5 rounded-full'" />
         </div>
 
-        <!-- Occasion, State & Date -->
+        <!-- Occasion, State, Life Event & Date -->
         <div class="mb-2 flex flex-wrap gap-4 text-sm text-gray-600 dark:text-gray-400">
           <span v-if="gift.occasion">
             <strong>{{ $t('Occasion:') }}</strong> {{ gift.occasion.label }}
           </span>
           <span v-if="gift.state">
             <strong>{{ $t('State:') }}</strong> {{ gift.state.label }}
+          </span>
+          <span v-if="gift.life_event">
+            <strong>{{ $t('Life Event:') }}</strong> {{ gift.life_event.label }}
           </span>
           <span v-if="gift.received_at || gift.given_at">
             <strong>{{ $t('Date:') }}</strong> {{ gift.received_at || gift.given_at }}
