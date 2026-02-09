@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class LifeEvent extends Model
 {
@@ -105,5 +106,15 @@ class LifeEvent extends Model
     public function participants(): BelongsToMany
     {
         return $this->belongsToMany(Contact::class, 'life_event_participants', 'life_event_id', 'contact_id');
+    }
+
+    /**
+     * Get the gifts associated with this life event.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Gift, $this>
+     */
+    public function gifts(): HasMany
+    {
+        return $this->hasMany(Gift::class);
     }
 }

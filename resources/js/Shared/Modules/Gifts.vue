@@ -1,5 +1,5 @@
 <script setup>
-import { ref, nextTick, useTemplateRef } from 'vue';
+import { ref, nextTick, useTemplateRef, computed } from 'vue';
 import { trans } from 'laravel-vue-i18n';
 import { useForm } from '@inertiajs/vue3';
 import { flash } from '@/methods';
@@ -35,6 +35,63 @@ const giftToDelete = ref(null);
 const thankYouModalShown = ref(false);
 const giftForThankYou = ref(null);
 const thankYouNote = ref('');
+
+// Filtering state
+const filterType = ref('all');
+const filterOccasion = ref('');
+const filterThankYouStatus = ref('all');
+const searchQuery = ref('');
+
+// Computed filtered gifts
+const filteredGifts = computed(() => {
+  let filtered = localGifts.value;
+
+  // Filter by type
+  if (filterType.value !== 'all') {
+    filtered = filtered.filter((gift) => gift.type === filterType.value);
+  }
+
+  // Filter by occasion
+  if (filterOccasion.value) {
+    filtered = filtered.filter((gift) => gift.occasion?.id === filterOccasion.value);
+  }
+
+  // Filter by thank you status (only for received gifts)
+  if (filterThankYouStatus.value !== 'all') {
+    filtered = filtered.filter((gift) => {
+      if (gift.type !== 'received') return false;
+      return filterThankYouStatus.value === 'sent' ? gift.thank_you_sent : !gift.thank_you_sent;
+    });
+  }
+
+  // Search by name (case-insensitive)
+  if (searchQuery.value) {
+    const query = searchQuery.value.toLowerCase();
+    filtered = filtered.filter((gift) => gift.name.toLowerCase().includes(query));
+  }
+
+  return filtered;
+});
+
+// Computed filter count
+const filteredCount = computed(() => filteredGifts.value.length);
+const totalCount = computed(() => localGifts.value.length);
+const hasActiveFilters = computed(() => {
+  return (
+    filterType.value !== 'all' ||
+    filterOccasion.value !== '' ||
+    filterThankYouStatus.value !== 'all' ||
+    searchQuery.value !== ''
+  );
+});
+
+// Clear all filters
+const clearFilters = () => {
+  filterType.value = 'all';
+  filterOccasion.value = '';
+  filterThankYouStatus.value = 'all';
+  searchQuery.value = '';
+};
 
 const form = useForm({
   type: 'received',
@@ -322,6 +379,84 @@ const toggleThankYou = () => {
         <span class="font-semibold"> {{ $t('Gifts') }} </span>
       </div>
       <pretty-button :text="$t('Add a gift')" :icon="'plus'" :class="'w-full sm:w-fit'" @click="showCreateGiftModal" />
+    </div>
+
+    <!-- Filter Controls -->
+    <div
+      v-if="localGifts.length > 0"
+      class="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900">
+      <div class="mb-3 flex items-center justify-between">
+        <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ $t('Filter Gifts') }}</h4>
+        <button
+          v-if="hasActiveFilters"
+          type="button"
+          class="text-xs text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+          @click="clearFilters">
+          {{ $t('Clear all filters') }}
+        </button>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <!-- Type Filter -->
+        <div>
+          <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
+            {{ $t('Type') }}
+          </label>
+          <select
+            v-model="filterType"
+            class="block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
+            <option value="all">{{ $t('All') }}</option>
+            <option value="received">{{ $t('Received') }}</option>
+            <option value="given">{{ $t('Given') }}</option>
+          </select>
+        </div>
+
+        <!-- Occasion Filter -->
+        <div>
+          <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
+            {{ $t('Occasion') }}
+          </label>
+          <select
+            v-model="filterOccasion"
+            class="block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
+            <option value="">{{ $t('All occasions') }}</option>
+            <option v-for="occasion in props.data.occasions" :key="occasion.id" :value="occasion.id">
+              {{ occasion.label }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Thank You Status Filter -->
+        <div>
+          <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
+            {{ $t('Thank You Status') }}
+          </label>
+          <select
+            v-model="filterThankYouStatus"
+            class="block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
+            <option value="all">{{ $t('All') }}</option>
+            <option value="pending">{{ $t('Pending') }}</option>
+            <option value="sent">{{ $t('Sent') }}</option>
+          </select>
+        </div>
+
+        <!-- Search Input -->
+        <div>
+          <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
+            {{ $t('Search') }}
+          </label>
+          <input
+            v-model="searchQuery"
+            type="text"
+            :placeholder="$t('Search by name...')"
+            class="block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:placeholder-gray-500" />
+        </div>
+      </div>
+
+      <!-- Filter Results Count -->
+      <div v-if="hasActiveFilters" class="mt-3 text-xs text-gray-600 dark:text-gray-400">
+        {{ $t('Showing :count of :total gifts', { count: filteredCount, total: totalCount }) }}
+      </div>
     </div>
 
     <!-- Delete Confirmation Modal -->
@@ -639,9 +774,9 @@ const toggleThankYou = () => {
     </form>
 
     <!-- gifts list -->
-    <div v-if="localGifts.length > 0">
+    <div v-if="filteredGifts.length > 0">
       <div
-        v-for="gift in localGifts"
+        v-for="gift in filteredGifts"
         :key="gift.id"
         class="mb-4 rounded-xs border border-gray-200 p-3 last:mb-0 dark:border-gray-700 dark:bg-gray-900">
         <!-- Header -->
@@ -736,7 +871,7 @@ const toggleThankYou = () => {
 
     <!-- empty state -->
     <div
-      v-else
+      v-else-if="localGifts.length === 0"
       class="rounded-lg border border-gray-200 bg-white p-8 text-center dark:border-gray-700 dark:bg-gray-900">
       <Gift class="mx-auto mb-4 h-16 w-16 text-gray-300 dark:text-gray-600" />
       <p class="mb-4 text-lg font-semibold text-gray-700 dark:text-gray-300">
@@ -746,6 +881,20 @@ const toggleThankYou = () => {
         {{ $t('Start tracking gifts given and received for this contact.') }}
       </p>
       <pretty-button :text="$t('Add your first gift')" :icon="'plus'" @click="showCreateGiftModal" />
+    </div>
+
+    <!-- filtered empty state -->
+    <div
+      v-else
+      class="rounded-lg border border-yellow-200 bg-yellow-50 p-8 text-center dark:border-yellow-900 dark:bg-yellow-950">
+      <Gift class="mx-auto mb-4 h-16 w-16 text-yellow-300 dark:text-yellow-600" />
+      <p class="mb-4 text-lg font-semibold text-yellow-900 dark:text-yellow-200">
+        {{ $t('No gifts match your filters') }}
+      </p>
+      <p class="mb-6 text-sm text-yellow-700 dark:text-yellow-300">
+        {{ $t('Try adjusting your filters or clearing them to see all gifts.') }}
+      </p>
+      <pretty-button :text="$t('Clear filters')" :icon="'filter-x'" @click="clearFilters" />
     </div>
   </div>
 </template>

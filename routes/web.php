@@ -18,6 +18,7 @@ use App\Domains\Contact\ManageContactFeed\Web\Controllers\ContactFeedController;
 use App\Domains\Contact\ManageContactImportantDates\Web\Controllers\ContactImportantDatesController;
 use App\Domains\Contact\ManageContactInformation\Web\Controllers\ContactInformationController;
 use App\Domains\Contact\ManageDocuments\Web\Controllers\ContactModuleDocumentController;
+use App\Domains\Contact\ManageGifts\Web\Controllers\ContactGiftController;
 use App\Domains\Contact\ManageGoals\Web\Controllers\ContactGoalController;
 use App\Domains\Contact\ManageGoals\Web\Controllers\ContactModuleGoalController;
 use App\Domains\Contact\ManageGoals\Web\Controllers\ContactModuleStreakController;
@@ -303,6 +304,13 @@ Route::middleware([
                     Route::put('goals/{goal}', [ContactGoalController::class, 'update'])->name('contact.goal.update');
                     Route::put('goals/{goal}/streaks', [ContactModuleStreakController::class, 'update'])->name('contact.goal.streak.update');
                     Route::delete('goals/{goal}', [ContactGoalController::class, 'destroy'])->name('contact.goal.destroy');
+
+                    // gifts
+                    Route::get('gifts', [ContactGiftController::class, 'index'])->name('contact.gift.index');
+                    Route::post('gifts', [ContactGiftController::class, 'store'])->name('contact.gift.store');
+                    Route::put('gifts/{gift}', [ContactGiftController::class, 'update'])->name('contact.gift.update');
+                    Route::post('gifts/{gift}/thank-you', [ContactGiftController::class, 'thankYou'])->name('contact.gift.thank-you');
+                    Route::delete('gifts/{gift}', [ContactGiftController::class, 'destroy'])->name('contact.gift.destroy');
 
                     // labels
                     Route::post('labels', [ContactModuleLabelController::class, 'store'])->name('contact.label.store');

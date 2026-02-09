@@ -20,10 +20,29 @@ class GiftOccasionFactory extends Factory
      */
     public function definition()
     {
+        $occasions = ['birthday', 'christmas', 'wedding', 'anniversary', 'graduation'];
+        $occasion = $this->faker->randomElement($occasions);
+
         return [
             'account_id' => Account::factory(),
-            'label' => $this->faker->name,
-            'position' => 1,
+            'label' => null,
+            'label_translation_key' => 'gift.occasion.'.$occasion,
+            'position' => $this->faker->numberBetween(1, 100),
         ];
+    }
+
+    /**
+     * Indicate that the occasion should have a custom label.
+     *
+     * @return \Illuminate\Database\Eloquent\Factories\Factory
+     */
+    public function withCustomLabel()
+    {
+        return $this->state(function (array $attributes) {
+            return [
+                'label' => $this->faker->words(3, true),
+                'label_translation_key' => null,
+            ];
+        });
     }
 }

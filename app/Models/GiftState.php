@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class GiftState extends Model
 {
@@ -26,7 +27,7 @@ class GiftState extends Model
     ];
 
     /**
-     * Get the account associated with the gift occasion.
+     * Get the account associated with the gift state.
      *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Account, $this>
      */
@@ -36,9 +37,19 @@ class GiftState extends Model
     }
 
     /**
+     * Get the gifts associated with this state.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Gift>
+     */
+    public function gifts(): HasMany
+    {
+        return $this->hasMany(Gift::class);
+    }
+
+    /**
      * Get the name of the reverse relationship attribute.
      * Gift state entries have a default name that can be translated.
-     * Howerer, if a name is set, it will be used instead of the default.
+     * However, if a name is set, it will be used instead of the default.
      *
      * @return Attribute<string,string>
      */

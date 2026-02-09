@@ -20,10 +20,26 @@ class GiftStateFactory extends Factory
      */
     public function definition()
     {
+        $states = ['idea', 'purchased', 'wrapped', 'given', 'received'];
+        $state = $this->faker->randomElement($states);
+        
         return [
             'account_id' => Account::factory(),
-            'label' => $this->faker->name,
-            'position' => 1,
+            'label' => null,
+            'label_translation_key' => 'gift.state.'.$state,
+            'position' => $this->faker->numberBetween(1, 100),
         ];
+    }
+
+    /**
+     * Indicate that the state has a custom label.
+     */
+    public function withCustomLabel(string $label)
+    {
+        return $this->state(function (array $attributes) use ($label) {
+            return [
+                'label' => $label,
+            ];
+        });
     }
 }

@@ -372,6 +372,36 @@ class Contact extends VCardResource
     }
 
     /**
+     * Get all gifts associated with this contact (owner of the gift records).
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Gift, $this>
+     */
+    public function gifts(): HasMany
+    {
+        return $this->hasMany(Gift::class);
+    }
+
+    /**
+     * Get gifts received by this contact.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Gift, $this>
+     */
+    public function giftsReceived(): HasMany
+    {
+        return $this->hasMany(Gift::class, 'recipient_contact_id');
+    }
+
+    /**
+     * Get gifts given by this contact.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Gift, $this>
+     */
+    public function giftsGiven(): HasMany
+    {
+        return $this->hasMany(Gift::class, 'giver_contact_id');
+    }
+
+    /**
      * Get the timeline events associated with the contact.
      *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany<\App\Models\TimelineEvent, $this>

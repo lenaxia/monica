@@ -165,7 +165,7 @@ class Account extends Model
     }
 
     /**
-     * Get the gift stages associated with the account.
+     * Get the gift states associated with the account.
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\GiftState, $this>
      */
