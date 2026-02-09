@@ -22,11 +22,12 @@ class ModuleGiftViewHelper
      * @param User $user The authenticated user (for locale formatting)
      * @param string|null $cursor Pagination cursor (optional)
      * @param int $perPage Items per page (default: 15, max: 100)
+     * @param int|null $occasionFilter Filter by occasion ID (optional)
      * @return array Complete data array for frontend
      */
-    public static function data(Contact $contact, User $user, ?string $cursor = null, int $perPage = 15): array
+    public static function data(Contact $contact, User $user, ?string $cursor = null, int $perPage = 15, ?int $occasionFilter = null): array
     {
-        $gifts = $contact->gifts()
+        $query = $contact->gifts()
             ->with([
                 'givenBy',
                 'givenTo',
@@ -34,8 +35,14 @@ class ModuleGiftViewHelper
                 'giftOccasion',
                 'giftState',
                 'currency',
-            ])
-            ->orderByDesc('created_at')
+            ]);
+
+        // Apply occasion filter if provided
+        if ($occasionFilter !== null) {
+            $query->where('gift_occasion_id', $occasionFilter);
+        }
+
+        $gifts = $query->orderByDesc('created_at')
             ->cursorPaginate($perPage, ['*'], 'cursor', $cursor);
 
         return [
@@ -114,6 +121,7 @@ class ModuleGiftViewHelper
                 : null,
             'thank_you_note' => $gift->thank_you_note,
             'photo_url' => $gift->photo_url,
+            'life_event_id' => $gift->life_event_id,
             'giver' => $gift->givenBy ? [
                 'id' => $gift->givenBy->id,
                 'name' => $gift->givenBy->name,

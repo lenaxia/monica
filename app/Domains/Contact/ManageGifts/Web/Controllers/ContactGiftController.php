@@ -32,8 +32,9 @@ class ContactGiftController extends Controller
 
         $cursor = $request->query('cursor');
         $perPage = (int) $request->query('per_page', 15);
+        $occasionFilter = $request->has('occasion') ? (int) $request->query('occasion') : null;
 
-        $data = ModuleGiftViewHelper::data($contact, $user, $cursor, $perPage);
+        $data = ModuleGiftViewHelper::data($contact, $user, $cursor, $perPage, $occasionFilter);
 
         return Inertia::render('Vault/Contact/Gifts/Index', [
             'layoutData' => [
